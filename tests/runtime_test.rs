@@ -167,3 +167,27 @@ fn test_htmx2_linter_rule_fx0105() {
     let diags_good = DiagnosticEngine::validate_htmx_template(good_markup);
     assert_eq!(diags_good.len(), 0);
 }
+
+#[test]
+fn test_escaped_pipe_and_layerz_table_parsing() {
+    let raw_mx = r#"
+@model PageSlot
+  id: string
+  parent: string
+  slot: string
+  layerz: int
+  text: string
+
+## Page Tree | @model PageSlot
+| id     | parent | slot | layerz | text                 |
+| hero_1 | sec_1  | left |      1 | Walk \| in \| Wisdom |
+| badge  | hero_1 | over |      2 | Plain cell           |
+"#;
+    let doc = MXParser::parse(raw_mx);
+    let table = doc.tables.iter().find(|t| t.model == "PageSlot").expect("PageSlot table must exist");
+    assert_eq!(table.rows.len(), 2);
+    assert_eq!(table.rows[0].get("slot").map(|s| s.as_ref()), Some("left"));
+    assert_eq!(table.rows[0].get("layerz").map(|s| s.as_ref()), Some("1"));
+    assert_eq!(table.rows[0].get("text").map(|s| s.as_ref()), Some("Walk | in | Wisdom"));
+    assert_eq!(table.rows[1].get("text").map(|s| s.as_ref()), Some("Plain cell"));
+}

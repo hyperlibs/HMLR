@@ -1,6 +1,7 @@
 //! HMLR Zero-Copy Streaming .mx Parser
 //! Blazing fast, zero-heap-allocation parser for flat spatial coordinate, SpatialEdgeDB & tabular documents.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -40,8 +41,8 @@ pub struct MXMatrixDelta<'a> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MXTable<'a> {
     pub model: &'a str,
-    pub headers: Vec<&'a str>,
-    pub rows: Vec<HashMap<&'a str, &'a str>>,
+    pub headers: Vec<Cow<'a, str>>,
+    pub rows: Vec<HashMap<Cow<'a, str>, Cow<'a, str>>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,8 +85,8 @@ impl MXParser {
         let mut doc = MXDocument::new();
         let mut state = SectionState::None;
         let mut current_table_model: Option<&'a str> = None;
-        let mut table_headers: Vec<&'a str> = Vec::new();
-        let mut table_rows: Vec<HashMap<&'a str, &'a str>> = Vec::new();
+        let mut table_headers: Vec<Cow<'a, str>> = Vec::new();
+        let mut table_rows: Vec<HashMap<Cow<'a, str>, Cow<'a, str>>> = Vec::new();
 
         for raw_line in source.lines() {
             let line = raw_line.trim();
@@ -187,25 +188,22 @@ impl MXParser {
             }
 
             // Table rows: | h1 | h2 |
-            if line.starts_with('|') && line.ends_with('|') {
+            if line.starts_with('|') && line.ends_with('|') && !line.ends_with("\\|") {
                 state = SectionState::None;
                 // Ignore markdown divider | --- | --- |
                 if line.chars().all(|c| c == '|' || c == '-' || c == ':' || c == ' ') {
                     continue;
                 }
 
-                let cols: Vec<&'a str> = line[1..line.len() - 1]
-                    .split('|')
-                    .map(|s| s.trim())
-                    .collect();
+                let cols = Self::split_table_row(&line[1..line.len() - 1]);
 
                 if table_headers.is_empty() {
                     table_headers = cols;
                 } else {
                     let mut row = HashMap::new();
-                    for (i, &h) in table_headers.iter().enumerate() {
+                    for (i, h) in table_headers.iter().enumerate() {
                         if i < cols.len() {
-                            row.insert(h, cols[i]);
+                            row.insert(h.clone(), cols[i].clone());
                         }
                     }
                     table_rows.push(row);
@@ -246,6 +244,44 @@ impl MXParser {
         }
 
         doc
+    }
+
+    /// Splits a table row body on unescaped `|`, preserving zero-copy `Cow::Borrowed` for normal cells
+    /// and unescaping `\|` -> `|` only when an escape sequence is present.
+    fn split_table_row<'a>(inner: &'a str) -> Vec<Cow<'a, str>> {
+        let bytes = inner.as_bytes();
+        let mut cols = Vec::new();
+        let mut start = 0;
+        let mut has_escape = false;
+        let mut i = 0;
+
+        while i < bytes.len() {
+            if bytes[i] == b'\\' && i + 1 < bytes.len() && bytes[i + 1] == b'|' {
+                has_escape = true;
+                i += 2;
+                continue;
+            }
+            if bytes[i] == b'|' {
+                let slice = inner[start..i].trim();
+                if has_escape {
+                    cols.push(Cow::Owned(slice.replace("\\|", "|")));
+                } else {
+                    cols.push(Cow::Borrowed(slice));
+                }
+                start = i + 1;
+                has_escape = false;
+            }
+            i += 1;
+        }
+
+        let tail = inner[start..].trim();
+        if has_escape {
+            cols.push(Cow::Owned(tail.replace("\\|", "|")));
+        } else {
+            cols.push(Cow::Borrowed(tail));
+        }
+
+        cols
     }
 
     fn parse_pin<'a>(line: &'a str) -> Option<MXPin<'a>> {

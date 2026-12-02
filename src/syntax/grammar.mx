@@ -27,3 +27,10 @@ The `.mx` format provides 75% token reduction over JSON and YAML by eliminating 
 | Directive3D        | `@3d [id] [mesh_type] pos=[x,y,z] rot=[r] scale=[s]`            | Zero-copy spatial viewport node descriptor                           | 79%                     |
 | DirectiveDiag      | `@diag [FX-XXXX] [severity] "[msg]" line=N col=N fix="[fix]"`   | Deterministic AI self-healing diagnostic assertion                   | 71%                     |
 | TabularSection     | `## [Title] \| @model [ModelName] \n \| [h1] \| \n \| [v1] \|`  | High-density markdown table bound directly to schema @model          | 77%                     |
+
+---
+
+## 🔒 Table Cell Escaping & Flat Nesting Rules
+1. **Single-Line Rows**: Table rows are strictly single-line to preserve zero-copy streaming. Represent line breaks inside a cell as `\n`, or store multi-paragraph copy in a separate `Content` table (`slot_id | key | value`).
+2. **Escaped Pipes**: Escape literal pipe characters inside table cells as `\|`. The `.mx` parser splits only on unescaped `|` and unescapes `\|` to `|`.
+3. **Flat Nesting (`parent` / `slot` + `layerz`)**: Responsive layouts nest flatly via `parent`, `slot`, and `order` columns plus `layerz` for stacking depth, while pinned overlays and spatial entities use `(x, y, layerz)` coordinates (`@pin`, `@cell`).
