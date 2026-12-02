@@ -25,7 +25,7 @@ Deterministic error codes enabling autonomous AI agent remediation and ecosystem
 | FX-1001 | Syntax   | error    | Invalid .mx syntax or directive format                           | Correct directive header to match @meta, @type, @model, @pin, @3d, or @diag                                 |
 | FX-1002 | Syntax   | warning  | Table without declared @model schema                             | Declare @model ModelName above table with typed field definitions                                           |
 | FX-1003 | Syntax   | error    | Malformed spatial coordinate tuple                               | Format coordinates as (x, y) or (x, y, z) with valid floating-point numbers                                 |
-| FX-2001 | Boundary | error    | UI primitives must belong exclusively to HTMX PRO                | Delegate UI components, buttons, and form widgets to hyperlibs/htmxpro                                      |
+| FX-2001 | Boundary | error    | UI primitives must belong exclusively to hyperstackhtmx          | Delegate UI components, buttons, and form widgets to hyperlibs/hyperstackhtmx                               |
 | FX-2002 | Boundary | error    | 3D shaders/engines must belong exclusively to htmFX              | Delegate 3D rendering and physics engines to hyperlibs/htmfx; HMLR retains passive inspection only          |
 | FX-2003 | Boundary | error    | Internal schemas must use pure .mx/.fx, never JSON               | Migrate internal configuration/diagnostic schemas to .mx tabular and spatial syntax                         |
 | FX-2004 | Boundary | error    | Heavy Node.js runtime built-in detected in core VM               | Remove node:fs / child_process imports; use standard web/Wasm edge APIs (fetch, Request, Response)          |

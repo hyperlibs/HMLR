@@ -20,7 +20,7 @@ It executes `.fx` functional programs and `.mx` spatial documents natively, prov
 | `extension` | **Browser DevTools Ext** | Manifest V3 extension with 4 panels: Signals, Hypermedia Audit, 3D Spatial HUD, and Agentic .mx Telemetry. |
 | `wasm_vm` | **Wasm / Edge VM** | High-performance <50KB runtime for Cloudflare Workers & browsers (`fetch(req) -> Response`). Zero Node.js legacy deps. |
 | `compiler_fx` | **.fx Compiler Kernel** | Functional, immutable compiler with pattern matching, `Result<T,E>`, and HMLR Intermediate Representation (HIR). |
-| `bus` | **Ecosystem Sync Bus** | Real-time synchronization with `UPDATE.mx` event bus from `hyperlibs/htmxpro`. |
+| `bus` | **Ecosystem Sync Bus** | Real-time synchronization with `UPDATE.mx` event bus from `hyperlibs/hyperstackhtmx`. |
 
 ---
 
@@ -28,7 +28,7 @@ It executes `.fx` functional programs and `.mx` spatial documents natively, prov
 
 HMLR connects to the single source of truth master event bus:
 ```
-https://raw.githubusercontent.com/hyperlibs/htmxpro/master/docs/UPDATE.mx
+https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/docs/UPDATE.mx
 ```
 
 Sync command:

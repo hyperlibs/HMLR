@@ -2,8 +2,8 @@
   event_bus: UPDATE.mx
   timestamp: 2026-09-13T00:55:00Z
   ecosystem: hyperlibs
-  source_repo: hyperlibs/htmxpro
-  target_repos: [hyperlibs/htmxpro, hyperlibs/HMLR, hyperlibs/htmfx]
+  source_repo: hyperlibs/hyperstackhtmx
+  target_repos: [hyperlibs/hyperstackhtmx, hyperlibs/HMLR, hyperlibs/htmfx]
   version: 3.2.0
   status: ACTIVE_AND_SYNCHRONIZED
 
@@ -50,7 +50,7 @@ This document is the single source of truth for multi-agent autonomous synchroni
 | HMLR   | immediate | Align DevTools with v3.2.0 Core| Ingest CSP `<script hx-state>` and scoped `hx-for` proxies.         | Update DevTools state tree inspector to traverse scoped loop proxies and capture IndexedDB mutation streams. |
 | HMLR   | immediate | Syntax Audit Linter Rule       | Detect unescaped `hx-on:click` in HTMX 2 projects.                  | Recommend `@click` or `hx-action` to prevent HTMX 2 window evaluation errors.                               |
 | htmfx  | immediate | 120 FPS Ticker Synchronization | Hook Keplerian orbiters to `HxBolt.ticker` and sanitize digit tags. | Ensure 3D selectors escape leading digits (`[\\33 denv]`) and subscribe to the unified 120 FPS ticker stream. |
-| htmxpro| completed | IIFE Bundles & Scoped Signals  | Shipped IIFE builds, `hx-for` proxy `has` trap, and flagship apps.  | 5/5 Playwright E2E tests passing, 31/31 unit tests passing, zero external frontend dependencies.             |
+| hyperstackhtmx | completed | IIFE Bundles & Scoped Signals  | Shipped IIFE builds, `hx-for` proxy `has` trap, and flagship apps.  | 5/5 Playwright E2E tests passing, 31/31 unit tests passing, zero external frontend dependencies.             |
 | all    | immediate | Unified Release v3.2.0         | Sync master branch revisions with `UPDATE.mx` v3.2.0 tag.           | Universal milestone alignment across `HTMX PRO`, `htmFX`, and `HMLR`.                                       |
 
 ---
@@ -61,6 +61,6 @@ This document is the single source of truth for multi-agent autonomous synchroni
 @diag FX-0000: SYSTEM_HEALTH
   status: ECOSYSTEM_ALIGNED_AND_VERIFIED
   source: docs/UPDATE.mx
-  scope: [htmxpro, htmFX, HMLR]
+  scope: [hyperstackhtmx, htmFX, HMLR]
   message: Ecosystem aligned on v3.2.0 Master Sync Bus with TailAdmin pure HTMX PRO recreation, 10-engine IIFE builds, and 100% green automated test verification.
 ```
