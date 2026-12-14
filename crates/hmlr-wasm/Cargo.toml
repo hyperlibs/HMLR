@@ -1,6 +1,6 @@
 [package]
 name = "hmlr-wasm"
-version = "1.0.0"
+version = "1.7.0"
 edition = "2021"
 authors = ["hyperlibs"]
 description = "Ultra-lean <50KB WebAssembly VM for Cloudflare Workers, browsers, and DevTools"

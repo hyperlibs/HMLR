@@ -1,6 +1,6 @@
 [package]
 name = "hmlr-core"
-version = "1.0.0"
+version = "1.7.0"
 edition = "2021"
 authors = ["hyperlibs"]
 description = "High-velocity zero-copy streaming .mx parser and .fx HIR execution VM"

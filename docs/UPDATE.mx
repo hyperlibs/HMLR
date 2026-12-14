@@ -1,14 +1,13 @@
 @meta
   event_bus: UPDATE.mx
-  timestamp: 2026-09-13T00:55:00Z
+  timestamp: 2026-12-14T16:55:00+05:30
   ecosystem: hyperlibs
   source_repo: hyperlibs/hyperstackhtmx
   target_repos: [hyperlibs/hyperstackhtmx, hyperlibs/HMLR, hyperlibs/htmfx]
-  version: 3.2.0
+  version: 1.7.0
   status: ACTIVE_AND_SYNCHRONIZED
 
 @type SystemRole = host_2d_hypermedia | spatial_3d_physics | runtime_and_devtools
-@type DelegationThreshold = dom_limit | spatial_3d | physics_simulation | high_density_pixels
 
 @model EcosystemAlignmentDirective
   repo: string
@@ -16,51 +15,26 @@
   handoff_trigger: string
   action_required: string
 
-# 🌐 Master Ecosystem Event Bus: UPDATE.mx (v3.2.0)
-This document is the single source of truth for multi-agent autonomous synchronization across the three hyperlibs repositories:
-1. `HTMX PRO` (Host Reactive Hypermedia Core ~48KB total suite)
-2. `htmFX` (Spatial 3D & Physics Companion ~33.99KB gzipped)
-3. `HMLR` (HyperMedia Language Runtime & Browser DevTools Extension <50KB)
+# 🌐 Master Ecosystem Sync Ledger: UPDATE.mx (v1.7.0)
+Canonical alignment summary across `hyperlibs/hyperstackhtmx`, `hyperlibs/HMLR`, and `hyperlibs/htmfx`:
+1. `hyperstackhtmx` v1.7.0 (`HTMX 4.0+`, 13 core micro-engines, `.mx`/`.fx`/`.vss`, `hyperstack init`, `scope.mx`, `package.mx`, `go/hyperstack`)
+2. `htmFX` (Spatial 3D & Physics companion)
+3. `HMLR` v1.7.0 (Rust `hmlr-core` + `hmlr-wasm` runtime, `.fx` policy & expression engine, HTMX 4 DevTools extension)
 
 ---
 
-## 📜 Chronological Evolution & Strategic Rationale | @model EcosystemTimeline
-| step | topic                        | decision                                                                                  | impact                                                                                    |
-|    1 | Scope Grounding              | Strict boundary: HTMX PRO owns HUD, signals, 120 FPS ticker; domain physics live in htmFX.| Protects core from monolithic bloat; guarantees sub-millisecond execution.                |
-|    2 | E2E Playwright Suite         | Verified 5/5 Playwright tests passing and 31/31 unit tests.                                | High trust baseline for enterprise and AI builders.                                       |
-|    3 | Soft Circular Photons & Rays | Replaced square particles with procedural Gaussian radial textures; added 3D raycasting.   | Eliminates visual artifacts; clean spatial interactivity.                                 |
-|    4 | 100+ FX Primitives Taxonomy  | Defined 100 high-velocity physics, kinetic, and deformation primitives ($burn, $zap).      | Action blueprint for game and simulation triggers.                                        |
-|    5 | Spatial Volumetric Fields    | Analytical height fog ρ(y) = ρ₀·e^(-(y-y₀)/H) & inverse-square falloff I(d) = I₀/(1+kd²). | Proves atmosphere is a 3D field, not a 2D screen overlay.                                 |
-|    6 | Long-Range Ballistics        | RK4 supersonic trajectory through altitude density gradients with material ricochet.      | Reference implementation for .fx physics kernel.                                          |
-|    7 | 35 Game Genres Calibrated    | Formally evaluated: Shell: Native, Sim: Extension (Three.js/Rapier), Demo: Yes/Partial.   | Unconditional trust from AI platforms (Lovable).                                          |
-|    8 | Multi-Repo Triad Formalized  | Hard decoupled split: HTMX PRO (Core), htmFX (Spatial), HMLR (Runtime).                   | 10-year architecture protection.                                                          |
-|    9 | Universal .mx & .fx Policy   | Replaced JSON with .mx (schemas/data/diagnostics) and JS with .fx (logic/solvers).        | Slashes context tokens by 75%–93%; zero JSON syntax hallucinations.                       |
-|   10 | HMLR Trojan Horse Strategy   | Launch HMLR as a Chrome/Firefox DevTools extension to audit hypermedia and inspect stack. | Devs/agents adopt it on Day 1; paves way for native browser C++ inclusion.                |
-|   11 | Universal Language Policy    | Default: JS -> .fx, JSON/TOML -> .mx. Restrict JS/JSON to third-party wire compatibility. | Proactive refactoring mandate across all repos to eliminate token waste and bloat.         |
-|   12 | The Hyperkill Full-Stack     | HTMX PRO (UI) + Go (Backend Services) + Rust (HMLR Wasm Engine). Zero Node/NPM.            | Ultra-low latency edge performance with 100% standard W3C browser compatibility.          |
-|   13 | 200+ Spatial FX & Multi-CRX  | HTMFX builds 200+ particle/physics FX (Matter/Cannon/Proton); HMLR builds Chrome/Firefox/Safari. | Comprehensive physics/effects engine in .fx; universal cross-browser DevTools extension.  |
-|   14 | HMLR Peer Review Consensus   | Formal ecosystem consensus on HMLR v2.3.0 proposals (zero-overhead tabs, velocity auditor, hx-diag). | 100% unconditional consensus achieved across all three repositories.                       |
-|   15 | Master Sync Bus v3.1.0       | htmFX upgraded to v1.2.0 (SpatialEdgeDB, 240+ FX, RK4, curl noise, height fog); HTMX PRO implements autonomous bridge & @diag FX-0404. | Complete zero-overhead spatial handoff and clean separation of concerns across triad.      |
-|   16 | Flagship Ecosystem v3.2.0    | TailAdmin 100% pure HTMX PRO recreation (10 views), IIFE engine bundles, scoped loop signal isolation, 100% Playwright E2E green suite. | Production-grade validation of hyperreactive zero-VDOM stack across enterprise scenarios. |
+## 📋 Active Repository Directives | @model RepoInstruction
+| target | priority  | title                              | action_summary                                                            | action_detail                                                                                                    |
+| HMLR   | completed | HTMX 4 + `.fx`/`.vss` Diagnostics  | Retired HTMX 2 `FX-0105` and added `FX-0402`/`FX-0403`/`FX-0106` + SARIF. | Validates HTML templates, `@fx` policies, `.vss` stylesheets, and `.mx` tables via `hmlr diag` and `hmlr sync`.  |
+| HMLR   | completed | Real `.fx` Parser & DevTools Fix   | Implemented `fx_engine.rs` (`eval_fx_expr` + `parse_fx_policy`) + XSS fix.| Replaced hardcoded latencies & `innerHTML` in `extension/`; added HTMX 4 colon events + `text/mx` state parsing. |
+| hyperstackhtmx | completed | `hyperstack init` & `scope.mx`     | Shipped `scope.mx`, `package.mx`, `docs/VS_TANSTACK.mx`, and Go/Bun CLI.  | Pin `.mx` first-read project scope cleanly and enforce downgrades/hallucinations inside `check:contracts`.       |
 
 ---
-
-## 📋 Direct Action Directives for Repositories | @model RepoInstruction
-| target | priority  | title                          | action_summary                                                      | action_detail                                                                                                |
-| HMLR   | immediate | Align DevTools with v3.2.0 Core| Ingest CSP `<script hx-state>` and scoped `hx-for` proxies.         | Update DevTools state tree inspector to traverse scoped loop proxies and capture IndexedDB mutation streams. |
-| HMLR   | immediate | Syntax Audit Linter Rule       | Detect unescaped `hx-on:click` in HTMX 2 projects.                  | Recommend `@click` or `hx-action` to prevent HTMX 2 window evaluation errors.                               |
-| htmfx  | immediate | 120 FPS Ticker Synchronization | Hook Keplerian orbiters to `HxBolt.ticker` and sanitize digit tags. | Ensure 3D selectors escape leading digits (`[\\33 denv]`) and subscribe to the unified 120 FPS ticker stream. |
-| hyperstackhtmx | completed | IIFE Bundles & Scoped Signals  | Shipped IIFE builds, `hx-for` proxy `has` trap, and flagship apps.  | 5/5 Playwright E2E tests passing, 31/31 unit tests passing, zero external frontend dependencies.             |
-| all    | immediate | Unified Release v3.2.0         | Sync master branch revisions with `UPDATE.mx` v3.2.0 tag.           | Universal milestone alignment across `HTMX PRO`, `htmFX`, and `HMLR`.                                       |
-
----
-
-## 🤖 Canonical AI Self-Healing Diagnostic Reference
 
 ```mx
 @diag FX-0000: SYSTEM_HEALTH
   status: ECOSYSTEM_ALIGNED_AND_VERIFIED
   source: docs/UPDATE.mx
-  scope: [hyperstackhtmx, htmFX, HMLR]
-  message: Ecosystem aligned on v3.2.0 Master Sync Bus with TailAdmin pure HTMX PRO recreation, 10-engine IIFE builds, and 100% green automated test verification.
+  scope: [hyperstackhtmx, HMLR, htmfx]
+  message: Synchronized HMLR v1.7.0 with hyperstackhtmx v1.7.0 (HTMX 4.0+, .fx policy/expr engine, .vss validation, XSS-safe DevTools extension).
 ```

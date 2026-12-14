@@ -1,13 +1,10 @@
-# HMLR (HyperMedia Language Runtime)
+# HMLR (HyperMedia Language Runtime) — v1.7.0
 
 [![Ecosystem: hyperlibs](https://img.shields.io/badge/ecosystem-hyperlibs-blue.svg)](https://github.com/hyperlibs)
-[![Subsystems: 6 Active/Planned](https://img.shields.io/badge/subsystems-6_active%2Fplanned-green.svg)](MANIFEST.mx)
-[![Format: Pure .mx / .fx](https://img.shields.io/badge/schema-pure_.mx%2F.fx-purple.svg)](MANIFEST.mx)
-[![Runtime Size: <50KB](https://img.shields.io/badge/runtime-<50KB-brightgreen.svg)](#wasm-execution-vm)
+[![Format: Pure .mx / .fx / .vss](https://img.shields.io/badge/schema-pure_.mx%2F.fx%2F.vss-purple.svg)](MANIFEST.mx)
+[![Runtime Target: HTMX 4+](https://img.shields.io/badge/htmx-4.0%2B_native-emerald.svg)](README.mx)
 
-**HMLR** is the universal runtime, execution engine, and developer inspection layer for the [hyperlibs](https://github.com/hyperlibs) ecosystem (`HTMX PRO` + `htmFX` + `HMLR`).
-
-It executes `.fx` functional programs and `.mx` spatial documents natively, provides an ultra-light (<50KB) WebAssembly/Edge VM for Cloudflare Workers, and ships as a Chromium/Firefox DevTools extension to audit hypermedia velocity and inspect live reactive signals and 3D viewports.
+**HMLR** is the native Rust runtime, `.mx`/`.fx`/`.vss` validation engine, WebAssembly ABI (`hmlr-wasm`), and browser DevTools extension for [`hyperlibs/hyperstackhtmx`](https://github.com/hyperlibs/hyperstackhtmx) `v1.7.0`. (Canonical `.mx` doc: [README.mx](README.mx).)
 
 ---
 
@@ -15,49 +12,39 @@ It executes `.fx` functional programs and `.mx` spatial documents natively, prov
 
 | Subsystem | Name | Description |
 | :--- | :--- | :--- |
-| `parser_mx` | **Streaming .mx Parser** | Zero-copy parser for flat spatial coordinate grammar (`@pin`, `@3d`, `@model`, TSV tables) with 75% token reduction vs JSON. |
-| `diagnostics` | **AI Self-Healing Engine** | Deterministic `@diag FX-XXXX` structured diagnostics for autonomous AI code repair. |
-| `extension` | **Browser DevTools Ext** | Manifest V3 extension with 4 panels: Signals, Hypermedia Audit, 3D Spatial HUD, and Agentic .mx Telemetry. |
-| `wasm_vm` | **Wasm / Edge VM** | High-performance <50KB runtime for Cloudflare Workers & browsers (`fetch(req) -> Response`). Zero Node.js legacy deps. |
-| `compiler_fx` | **.fx Compiler Kernel** | Functional, immutable compiler with pattern matching, `Result<T,E>`, and HMLR Intermediate Representation (HIR). |
-| `bus` | **Ecosystem Sync Bus** | Real-time synchronization with `UPDATE.mx` event bus from `hyperlibs/hyperstackhtmx`. |
+| `parser_mx` | **Streaming .mx Parser** | Zero-copy parser for `@meta`, `@type`, `@model`, `@pin`, `@cell`, `@layer`, and escaped-pipe `\|` tables. |
+| `compiler_fx` | **.fx Policy & HIR Kernel** | Parses `@fx` key-value policies and lowers `.fx` pipelines (`let`, `if`, `\|>`, `Ok`/`Err`) to `HIRNode` (`fx_engine.rs` + `hir.rs`). |
+| `diagnostics` | **AI Self-Healing Engine** | Deterministic `@diag FX-XXXX` + SARIF 2.1.0 checks across `.mx`, `.fx`, `.vss`, and HTMX 4+ templates (retiring legacy HTMX 2 shims). |
+| `wasm_vm` | **Wasm ABI (`hmlr-wasm`)** | Exports `hmlr_version` (`170`), `hmlr_parse_mx_len`, `hmlr_diag_htmx_count`, `hmlr_eval_fx_number`, and `hmlr_eval_add`. |
+| `extension` | **DevTools Ext (MV3)** | Multi-browser extension listening to HTMX 4 colon events (`htmx:before:request` / `htmx:after:request`), `<script type="text/mx" hx-state>`, and XSS-safe panel rendering. |
 
 ---
 
-## 🌐 Ecosystem Communication Bus (`UPDATE.mx`)
+## ⛔ Ecosystem Boundaries
 
-HMLR connects to the single source of truth master event bus:
-```
-https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/docs/UPDATE.mx
-```
-
-Sync command:
-```bash
-bun run hmlr sync
-```
-
----
-
-## ⛔ Hard Ecosystem Boundaries
-
-1. **NO UI REIMPLEMENTATION**: UI primitives belong exclusively to `HTMX PRO`.
-2. **NO 3D SHADER REIMPLEMENTATION**: 3D spatial rendering belongs exclusively to `htmFX`.
-3. **NO JSON FOR INTERNAL SCHEMAS**: All internal schemas, diagnostics, and data streams inside HMLR use `.mx` and `.fx`.
-4. **NO HEAVY RUNTIMES**: Core runtime targets Wasm, Edge Workers, and WebExtensions natively without Node.js legacy built-ins.
+1. **NO UI REIMPLEMENTATION**: UI components & `.vss` UIKit live in [`hyperlibs/hyperstackhtmx`](https://github.com/hyperlibs/hyperstackhtmx).
+2. **NO 3D SHADER REIMPLEMENTATION**: 3D rendering belongs to `htmFX`.
+3. **ZERO NODE/NPM**: Uses pure Rust (`cargo`) and optional `bun` integration verification cleanly (`Zero Node.js`).
 
 ---
 
 ## 🚀 Quick Start
 
 ```bash
-# Run unit and integration tests
+# Run native Rust unit & integration tests (hmlr-core + hmlr-wasm)
+cargo test
+
+# Run zero-Node extension & manifest checks
 bun test
 
-# Build WASM and extension bundles
+# Build release binary & cdylib
 cargo build --release
 
-# Run sync bus
-bun run hmlr sync
+# Validate an HTMX 4 template, .fx policy, or .vss stylesheet
+cargo run -- diag ../HTMXUI/views/init.html
+
+# Verify contract alignment against hyperstackhtmx/schema/hyperstack.mx
+cargo run -- sync ../HTMXUI/schema/hyperstack.mx
 ```
 
 ## 📜 License

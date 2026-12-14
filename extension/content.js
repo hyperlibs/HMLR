@@ -1,83 +1,70 @@
 /**
- * HMLR DevTools Content Script Bridge (Selective Tab Activation & 10-Engine Telemetry)
- * ZERO OVERHEAD: Dormant by default. Telemetry hooks ONLY activate when DevTools
- * is explicitly opened for this specific tab or when explicitly enabled in dev mode.
+ * HMLR DevTools Content Script Bridge (Selective Tab Activation & HTMX 4 / Hyperstack v1.7.0 Telemetry)
+ * ZERO OVERHEAD: Dormant until DevTools opens for this tab or explicit dev meta/query flag is set.
  */
 
 (() => {
   let isActive = false;
+  const reqTimings = new WeakMap();
 
-  // Handlers for Core & 10-Engine Suite
-  const handleSignal = (e) => {
+  const relay = (type, detail) => {
     if (!isActive) return;
     try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_SIGNAL_EVENT', detail: e.detail });
+      chrome.runtime?.sendMessage?.({ type, detail });
     } catch (_) {}
   };
 
-  const handleSwap = (e) => {
+  const handleBeforeRequest = (e) => {
     if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({
-        type: 'HMLR_HYPERMEDIA_SWAP',
-        detail: {
-          target: e.detail?.target?.id || 'anonymous',
-          durationMs: e.detail?.xhr ? 12.4 : 8.0,
-          payloadSize: e.detail?.xhr?.responseText?.length || 0
-        }
-      });
-    } catch (_) {}
+    const key = e.detail?.requestConfig || e.target;
+    if (key && typeof key === 'object') {
+      reqTimings.set(key, performance.now());
+    }
   };
 
-  const handleSpatial = (e) => {
+  const handleAfterRequest = (e) => {
     if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_SPATIAL_EVENT', detail: e.detail });
-    } catch (_) {}
+    const cfg = e.detail?.requestConfig;
+    const started = (cfg && reqTimings.get(cfg)) || (e.target && reqTimings.get(e.target));
+    const durationMs = started ? Math.max(0.1, performance.now() - started) : 0;
+    const targetEl = e.detail?.target || e.target;
+    const rawText = e.detail?.xhr?.responseText || '';
+    relay('HMLR_HYPERMEDIA_SWAP', {
+      target: targetEl?.id || targetEl?.tagName?.toLowerCase() || 'document',
+      durationMs,
+      payloadSize: rawText.length
+    });
   };
 
-  const handleDiag = (e) => {
-    if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_DIAG_EVENT', detail: e.detail });
-    } catch (_) {}
-  };
+  const handleSignal = (e) => relay('HMLR_SIGNAL_EVENT', e.detail);
+  const handleSpatial = (e) => relay('HMLR_SPATIAL_EVENT', e.detail);
+  const handleDiag = (e) => relay('HMLR_DIAG_EVENT', e.detail);
+  const handleToast = (e) => relay('HMLR_TOAST_EVENT', e.detail);
+  const handleGridMutation = (e) => relay('HMLR_GRID_EVENT', e.detail);
+  const handleOfflineSync = (e) => relay('HMLR_OFFLINE_EVENT', e.detail);
+  const handleHistoryAction = (e) => relay('HMLR_HISTORY_EVENT', { action: e.type, detail: e.detail });
 
-  const handleToast = (e) => {
-    if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_TOAST_EVENT', detail: e.detail });
-    } catch (_) {}
-  };
-
-  const handleGridMutation = (e) => {
-    if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_GRID_EVENT', detail: e.detail });
-    } catch (_) {}
-  };
-
-  const handleOfflineSync = (e) => {
-    if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_OFFLINE_EVENT', detail: e.detail });
-    } catch (_) {}
-  };
-
-  const handleHistoryAction = (e) => {
-    if (!isActive) return;
-    try {
-      chrome.runtime?.sendMessage?.({ type: 'HMLR_HISTORY_EVENT', detail: { action: e.type, detail: e.detail } });
-    } catch (_) {}
-  };
+  function parseMxKeyValues(raw) {
+    const out = {};
+    for (const line of String(raw || '').split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith('#') || t.startsWith('@') || t.startsWith('|')) continue;
+      const idx = t.indexOf(':');
+      if (idx > 0) out[t.slice(0, idx).trim()] = t.slice(idx + 1).trim();
+    }
+    return out;
+  }
 
   function inspectCspState() {
     try {
-      const stateEl = document.querySelector('script[type="application/json"][hx-state]');
-      if (stateEl && stateEl.textContent) {
-        const parsed = JSON.parse(stateEl.textContent);
-        chrome.runtime?.sendMessage?.({ type: 'HMLR_CSP_STATE_EVENT', detail: parsed });
-      }
+      const mxEls = document.querySelectorAll('script[type="text/mx"][hx-state], script[type="application/json"][hx-state]');
+      mxEls.forEach((el) => {
+        const raw = (el.textContent || '').trim();
+        if (!raw) return;
+        const type = (el.getAttribute('type') || '').toLowerCase();
+        const parsed = type === 'text/mx' ? parseMxKeyValues(raw) : JSON.parse(raw);
+        relay('HMLR_CSP_STATE_EVENT', parsed);
+      });
     } catch (_) {}
   }
 
@@ -85,9 +72,12 @@
     if (isActive) return;
     isActive = true;
     window.addEventListener('hmlr:signal', handleSignal, { passive: true });
-    window.addEventListener('htmx:afterSwap', handleSwap, { passive: true });
+    window.addEventListener('htmx:before:request', handleBeforeRequest, { passive: true });
+    window.addEventListener('htmx:after:request', handleAfterRequest, { passive: true });
+    window.addEventListener('htmx:after:process', inspectCspState, { passive: true });
     window.addEventListener('htmfx:spatialUpdate', handleSpatial, { passive: true });
     window.addEventListener('hmlr:diag', handleDiag, { passive: true });
+    window.addEventListener('htmx:diag', handleDiag, { passive: true });
     window.addEventListener('htmx:toast', handleToast, { passive: true });
     window.addEventListener('hx-grid:cell-mutated', handleGridMutation, { passive: true });
     window.addEventListener('hx-offline:sync', handleOfflineSync, { passive: true });
@@ -102,9 +92,12 @@
     if (!isActive) return;
     isActive = false;
     window.removeEventListener('hmlr:signal', handleSignal);
-    window.removeEventListener('htmx:afterSwap', handleSwap);
+    window.removeEventListener('htmx:before:request', handleBeforeRequest);
+    window.removeEventListener('htmx:after:request', handleAfterRequest);
+    window.removeEventListener('htmx:after:process', inspectCspState);
     window.removeEventListener('htmfx:spatialUpdate', handleSpatial);
     window.removeEventListener('hmlr:diag', handleDiag);
+    window.removeEventListener('htmx:diag', handleDiag);
     window.removeEventListener('htmx:toast', handleToast);
     window.removeEventListener('hx-grid:cell-mutated', handleGridMutation);
     window.removeEventListener('hx-offline:sync', handleOfflineSync);
@@ -113,17 +106,15 @@
     window.removeEventListener('$redo', handleHistoryAction);
   }
 
-  // Check for explicit in-page dev mode declarations
   const hasMetaDev = document.querySelector('meta[name="hmlr-dev"][content="on"]') !== null;
   const hasQueryDev = window.location.search.includes('hmlr_dev=1');
-  const hasGlobalDev = (window as any).__HMLR_DEV_MODE__ === true;
+  const hasGlobalDev = Boolean(window.__HMLR_DEV_MODE__);
 
   if (hasMetaDev || hasQueryDev || hasGlobalDev) {
     activateTelemetry();
   }
 
-  // Listen for targeted activation/deactivation from DevTools background manager
-  chrome.runtime?.onMessage?.addListener((msg, sender, sendResponse) => {
+  chrome.runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
     if (msg.type === 'HMLR_ACTIVATE_TAB') {
       activateTelemetry();
       sendResponse({ status: 'activated', tabId: msg.tabId });

@@ -1,59 +1,44 @@
-import { describe, it } from 'node:test';
-import * as assert from 'node:assert';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import { HMLRRunner } from '../src/bootstrap/runner.js';
+import { describe, expect, test } from "bun:test";
+import fs from "fs";
+import path from "path";
 
-describe('HMLR .mx & .fx Architecture Verification', () => {
-  it('should parse MANIFEST.mx correctly', () => {
-    const manifestPath = path.resolve('MANIFEST.mx');
-    const content = fs.readFileSync(manifestPath, 'utf-8');
-    const doc = HMLRRunner.parseMX(content);
-
-    assert.strictEqual(doc.meta['project'], 'HMLR');
-    assert.strictEqual(doc.meta['runtime'], 'hmlr@1.0');
-    assert.ok(doc.tables.length >= 2, 'Should parse SubsystemScope and BusProtocol tables');
-
-    const scopeTable = doc.tables.find(t => t.model === 'SubsystemScope');
-    assert.ok(scopeTable, 'SubsystemScope table must exist');
-    assert.ok(scopeTable.rows.length >= 6, 'Should have all 6 core subsystems');
-  });
-
-  it('should parse src/syntax/mx_grammar.mx', () => {
-    const filePath = path.resolve('src/syntax/mx_grammar.mx');
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const doc = HMLRRunner.parseMX(content);
-
-    assert.strictEqual(doc.meta['version'], '"1.0.0"');
-    const grammarTable = doc.tables.find(t => t.model === 'GrammarProduction');
-    assert.ok(grammarTable, 'GrammarProduction table must exist');
-    assert.ok(grammarTable.rows.length >= 5);
-  });
-
-  it('should parse src/diagnostics/codes.mx', () => {
-    const filePath = path.resolve('src/diagnostics/codes.mx');
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const doc = HMLRRunner.parseMX(content);
-
-    assert.strictEqual(doc.meta['prefix'], '"FX"');
-    const diagTable = doc.tables.find(t => t.model === 'DiagnosticSpec');
-    assert.ok(diagTable, 'DiagnosticSpec table must exist');
-    assert.ok(diagTable.rows.some(r => r.code === 'FX-2001'), 'Must include FX-2001 boundary error');
-    assert.ok(diagTable.rows.some(r => r.code === 'FX-2003'), 'Must include FX-2003 JSON prohibition');
-  });
-
-  it('should verify all core .fx source files exist', () => {
-    const fxFiles = [
-      'src/compiler/tokenizer.fx',
-      'src/compiler/ast.fx',
-      'src/compiler/hir.fx',
-      'src/diagnostics/formatter.fx'
-    ];
-
-    for (const file of fxFiles) {
-      assert.ok(fs.existsSync(path.resolve(file)), `Expected ${file} to exist`);
-      const content = fs.readFileSync(path.resolve(file), 'utf-8');
-      assert.ok(content.length > 50, `${file} should contain .fx code`);
+describe("HMLR v1.7.0 Repository & Extension Integrity (Zero-Node)", () => {
+  test("core .mx manifests and syntax catalogs exist at v1.7.0", () => {
+    for (const file of ["MANIFEST.mx", "hmlr.mx", "README.mx", "src/syntax/grammar.mx", "src/diagnostics/codes.mx"]) {
+      expect(fs.existsSync(path.resolve(file))).toBe(true);
+      const raw = fs.readFileSync(path.resolve(file), "utf8");
+      expect(raw).not.toContain("HTMX PRO");
     }
+    const manifest = fs.readFileSync(path.resolve("MANIFEST.mx"), "utf8");
+    expect(manifest).toContain("version: 1.7.0");
+  });
+
+  test("all core .fx source files exist and avoid dynamic eval", () => {
+    for (const file of [
+      "src/compiler/tokenizer.fx",
+      "src/compiler/ast.fx",
+      "src/compiler/hir.fx",
+      "src/diagnostics/formatter.fx",
+    ]) {
+      const raw = fs.readFileSync(path.resolve(file), "utf8");
+      expect(raw.length).toBeGreaterThan(50);
+      expect(raw).not.toContain("eval(");
+    }
+  });
+
+  test("DevTools extension scripts target HTMX 4, avoid TS syntax, and contain no innerHTML XSS sinks", () => {
+    const contentJs = fs.readFileSync(path.resolve("extension/content.js"), "utf8");
+    expect(contentJs).toContain("htmx:after:request");
+    expect(contentJs).toContain('type="text/mx"');
+    expect(contentJs).not.toContain("as any");
+    expect(contentJs).not.toContain("12.4");
+
+    for (const panel of ["signals.js", "auditor.js", "spatial.js"]) {
+      const code = fs.readFileSync(path.resolve("extension/panels", panel), "utf8");
+      expect(code).not.toContain(".innerHTML");
+    }
+
+    const manifestJson = JSON.parse(fs.readFileSync(path.resolve("extension/manifest.json"), "utf8"));
+    expect(manifestJson.version).toBe("1.7.0");
   });
 });

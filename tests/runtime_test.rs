@@ -2,8 +2,8 @@
 //! Zero-Node, pure native test verification.
 
 use hmlr_core::{
-    DiagnosticEngine, HIREnv, HIREvaluator, HIRNode, HIRVal, HMLRProvisioner,
-    MXParser, SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
+    eval_fx_expr, parse_fx_policy, DiagnosticEngine, HIREnv, HIREvaluator, HIRNode, HIRVal,
+    HMLRProvisioner, MXParser, SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
 };
 use std::collections::HashMap;
 use std::fs;
@@ -24,7 +24,7 @@ fn test_parse_manifest_mx() {
     let doc = MXParser::parse(&content);
 
     assert_eq!(doc.meta.get("project"), Some(&"HMLR"));
-    assert_eq!(doc.meta.get("runtime"), Some(&"hmlr@1.0"));
+    assert_eq!(doc.meta.get("runtime"), Some(&"hmlr@1.7"));
     assert!(doc.tables.len() >= 2, "Should parse SubsystemScope and BusProtocol tables");
 
     let scope_table = doc.tables.iter().find(|t| t.model == "SubsystemScope").unwrap();
@@ -51,7 +51,7 @@ fn test_parse_grammar_and_codes_mx() {
     let codes_content = get_workspace_file("src/diagnostics/codes.mx");
     let doc_codes = MXParser::parse(&codes_content);
     assert!(doc_codes.tables.iter().any(|t| t.model == "DiagnosticSpec"));
-    assert!(codes_content.contains("FX-0105"), "Must include FX-0105 linter rule");
+    assert!(codes_content.contains("FX-0402"), "Must include HTMX 4 diagnostic FX-0402");
 }
 
 #[test]
@@ -157,15 +157,23 @@ fn test_matrix_delta_parsing() {
 }
 
 #[test]
-fn test_htmx2_linter_rule_fx0105() {
-    let bad_markup = r#"<button hx-on:click="alert('bad')">Submit</button>"#;
+fn test_htmx4_linter_and_fx_engine() {
+    let bad_markup = r#"<button hx-bolt-text="count" data-x="htmx:afterOnLoad">Submit</button>"#;
     let diags = DiagnosticEngine::validate_htmx_template(bad_markup);
-    assert_eq!(diags.len(), 1);
-    assert_eq!(diags[0].code, "FX-0105");
+    assert!(diags.iter().any(|d| d.code == "FX-0402"), "Flags legacy HTMX 2 markers");
+    assert!(diags.iter().any(|d| d.code == "FX-0403"), "Flags hallucinated hx-bolt-* attributes");
 
-    let good_markup = r#"<button @click="count++">Submit</button>"#;
+    let good_markup = r#"<div hx-text="count" hx-action="count++"><script type="text/mx" hx-state>count: 0</script></div>"#;
     let diags_good = DiagnosticEngine::validate_htmx_template(good_markup);
     assert_eq!(diags_good.len(), 0);
+
+    let fx_val = eval_fx_expr("let x = 21 in x * 2").expect("eval .fx expr");
+    assert_eq!(fx_val, HIRVal::Number(42.0));
+
+    let pol = parse_fx_policy("@fx hx-users 1.0\nendpoint: /_hs/events\nrespectDNT: true\n");
+    assert!(pol.errors.is_empty());
+    assert_eq!(pol.name, "hx-users");
+    assert_eq!(pol.rules.get("endpoint").map(|s| s.as_str()), Some("/_hs/events"));
 }
 
 #[test]

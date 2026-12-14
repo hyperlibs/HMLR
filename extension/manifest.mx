@@ -1,0 +1,13 @@
+@meta
+manifest_version: 3
+name: HMLR DevTools — HyperMedia Language Runtime Inspector
+version: 1.7.0
+description: Multi-browser developer inspection layer for hyperstackhtmx v1.7.0 (HTMX 4.0+, .mx state, .fx policies, .vss shaders, and @diag telemetry).
+devtools_page: devtools.html
+permissions: activeTab, storage
+gecko_id: hmlr-devtools@hyperlibs.org
+gecko_min: 109.0
+safari_min: 16.0
+canonicalTarget: extension/manifest.json
+
+# WebExtension Manifest (.mx) -> Projected to extension/manifest.json for browser extension loaders

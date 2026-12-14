@@ -1,12 +1,12 @@
 @meta
   project: HMLR
   title: HyperMedia Language Runtime — Canonical Architecture & Specification
-  version: 1.0.0
-  runtime: hmlr@1.0
+  version: 1.7.0
+  runtime: hmlr@1.7
   repo: github.com/hyperlibs/HMLR
   ecosystem_host: github.com/hyperlibs/hyperstackhtmx
   ecosystem_spatial: github.com/hyperlibs/htmfx
-  sync_bus: https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/docs/UPDATE.mx
+  sync_bus: https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/schema/hyperstack.mx
   toolchain: Rust_Cargo_Wasm
 
 @type Subsystem = hmlr_core* | hmlr_wasm | compiler_fx | parser_mx | diagnostics | extension
@@ -34,8 +34,8 @@ Built exclusively using native Rust (`crates/`), pure `.fx` functional pipelines
 ## 🏛️ Architecture Layers | @model ArchitectureLayer
 | name                  | subsystem    | toolchain     | target                      | responsibility                                                                                                  | max_size_budget |
 | HMLR Core Kernel      | hmlr_core    | Rust (Cargo)  | Native Binary + Static Lib  | Zero-copy streaming .mx parser, HIR compiler, pattern matcher, and ecosystem sync bus client.                   | < 500KB (CLI)   |
-| HMLR Wasm VM          | hmlr_wasm    | Rust / Wasm   | wasm32-unknown-unknown      | Ultra-lean edge execution VM for Cloudflare Workers & browser devtools (fetch(req) -> Response).                | < 50KB (.wasm)  |
-| .fx Compiler Logic    | compiler_fx  | Pure .fx      | HMLR Intermediate Rep (HIR) | Immutable functional grammar, pipeline operations (|>), and Result<T,E> monadic evaluation.                     | 0KB (Embedded)  |
+| HMLR Wasm VM          | hmlr_wasm    | Rust / Wasm   | wasm32-unknown-unknown      | Ultra-lean edge VM for Cloudflare Workers & browser tooling (`hmlr_parse_mx_len`, `hmlr_diag_htmx_count`, `hmlr_eval_fx_number`). | < 50KB (.wasm)  |
+| .fx Compiler Logic    | compiler_fx  | Rust + .fx    | HMLR Intermediate Rep (HIR) | Native `.fx` lexer/parser (`parse_fx_policy` `@fx` policies & `eval_fx_expr` pipelines) with `Result<T,E>` evaluation.        | 0KB (Embedded)  |
 | .mx Spatial Grammar   | parser_mx    | Pure .mx      | Flat coordinate AST         | Flat coordinate grammar (@pin, @3d, @model, and TSV tables) with 75% token reduction vs JSON.                  | 0KB (Embedded)  |
 | AI Self-Healing Diags | diagnostics  | Pure .mx/.fx  | @diag FX-XXXX Stream        | Deterministic diagnostic streaming and autonomous code repair recommendations.                                  | 0KB (Embedded)  |
 | DevTools Extension    | extension    | Manifest V3   | Chrome / Firefox (.crx)     | Passive inspection layer with 4 panels: Signals, Hypermedia Audit, 3D Spatial HUD, and Agentic .mx Telemetry.   | < 100KB (Ext)   |

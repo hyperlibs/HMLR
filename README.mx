@@ -1,0 +1,26 @@
+@meta
+project: HMLR
+version: 1.7.0
+license: MIT
+ecosystem: hyperlibs/hyperstackhtmx
+canonicalTwin: README.md
+
+# HMLR (HyperMedia Language Runtime) — `.mx` Canonical Guide
+
+Zero-dependency Rust runtime (`hmlr-core`), WebAssembly ABI (`hmlr-wasm`), `.mx`/`.fx`/`.vss`/HTMX 4 diagnostics engine, and MV3 DevTools extension for `hyperstackhtmx` v1.7.0.
+
+## Subsystems | @model HmlrSubsystem
+| subsystem | module | status | summary |
+| --- | --- | --- | --- |
+| `parser_mx` | `crates/hmlr-core/src/parser_mx.rs` | active | Zero-copy `@meta`/`@model`/`@pin`/`@cell`/escaped-pipe `\|` parser |
+| `compiler_fx` | `crates/hmlr-core/src/fx_engine.rs` + `hir.rs` | active | Parses `@fx` key-value policies and functional `.fx` HIR pipelines |
+| `diagnostics` | `crates/hmlr-core/src/diagnostics.rs` | active | Validates `.mx`, `.fx`, `.vss`, and HTMX 4+ templates (`@diag` + SARIF 2.1.0) |
+| `wasm_vm` | `crates/hmlr-wasm/src/lib.rs` | active | Exports `hmlr_version=170`, `hmlr_parse_mx_len`, `hmlr_diag_htmx_count`, `hmlr_eval_fx_number` |
+| `extension` | `extension/` (`manifest.mx` -> `manifest.json`) | active | HTMX 4 colon-event inspector, `text/mx` state parser, CSP/XSS-safe DOM panels |
+
+## Commands
+- `cargo test` — Runs `hmlr-core` (`tests/runtime_test.rs`) and `hmlr-wasm` unit tests.
+- `bun test` — Runs zero-Node repository & DevTools extension integrity checks (`tests/hmlr.test.ts`).
+- `cargo run -- diag ../HTMXUI/views/init.html` — Runs HTMX 4+ & hallucination audit.
+- `cargo run -- eval "let x = 21 in x * 2"` — Evaluates `.fx` pipeline expressions natively.
+- `cargo run -- sync ../HTMXUI/schema/hyperstack.mx` — Verifies sync against canonical Hyperstack contracts.

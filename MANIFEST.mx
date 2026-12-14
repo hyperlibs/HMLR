@@ -1,12 +1,12 @@
 @meta
   project: HMLR
   title: HyperMedia Language Runtime — Scope, Mission & Ecosystem Communication Bus
-  version: 1.0.0
-  runtime: hmlr@1.0
+  version: 1.7.0
+  runtime: hmlr@1.7
   repo: github.com/hyperlibs/HMLR
   ecosystem_host: github.com/hyperlibs/hyperstackhtmx
   ecosystem_spatial: github.com/hyperlibs/htmfx
-  sync_bus: https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/docs/UPDATE.mx
+  sync_bus: https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/schema/hyperstack.mx
 
 @type Subsystem = extension* | wasm_vm | compiler_fx | parser_mx | diagnostics
 @type Status = active* | planned | peer_synced
@@ -38,26 +38,26 @@ It executes `.fx` functional programs and `.mx` spatial documents natively, prov
 
 ## 🏛️ Scope of HMLR | @model SubsystemScope
 | name                  | subsystem    | status      | responsibility                                                                                                  | boundaries                                                                                             |
-| Browser DevTools Ext  | extension    | active      | WebExtension (Manifest V3) with 4 panels: Signals, Hypermedia Audit, 3D Spatial HUD, and Agentic .mx Telemetry. | Zero overhead in production; only connects when DevTools is opened. Never modifies page DOM arbitrarily. |
-| Hypermedia Auditor    | extension    | active      | Replaces generic Lighthouse with Hypermedia Velocity metrics (swap latency, payload size, zero-JS purity).      | Pure passive telemetry listener.                                                                       |
-| Wasm Execution VM     | wasm_vm      | planned     | High-performance <50KB Wasm runtime for Cloudflare Workers & browsers (fetch(req) -> Response).                | Zero Node.js legacy dependencies; pure edge standards.                                                 |
-| .fx Compiler Kernel   | compiler_fx  | planned     | Functional, immutable, F#-inspired compiler with pattern matching, Result<T,E>, and strict type inference.      | Emits HMLR Intermediate Representation (HIR); zero JS coercion bugs.                                   |
-| .mx Spatial Parser    | parser_mx    | active      | Streaming zero-copy parser for flat spatial coordinate grammar (@pin, @3d, @model, and TSV tables).             | Replaces JSON/YAML configurations; 75% token reduction.                                                |
-| AI Self-Healing Diags | diagnostics  | active      | Streams deterministic @diag FX-XXXX structured diagnostics for autonomous AI code repair.                       | Emits pure .mx format; never emits raw verbose JSON blobs.                                              |
+| Browser DevTools Ext  | extension    | active      | WebExtension (MV3) with 4 panels: Signals, Hypermedia Audit (HTMX 4), 3D Spatial HUD, and Agentic .mx Telemetry.| Zero overhead in production; connects on DevTools open. Uses CSP-safe DOM APIs without `innerHTML`.    |
+| Hypermedia Auditor    | extension    | active      | Measures real swap duration (`performance.now()`) via HTMX 4 colon events (`htmx:before:request` -> `after:request`). | Pure passive telemetry listener.                                                                     |
+| Wasm Execution VM     | wasm_vm      | active      | Lean WebAssembly ABI (`hmlr_version=170`, `hmlr_parse_mx_len`, `hmlr_diag_htmx_count`, `hmlr_eval_fx_number`). | Zero Node.js dependencies; pure Rust `std` + unit-tested WASM exports.                                 |
+| .fx Compiler Kernel   | compiler_fx  | active      | Native Rust `.fx` lexer/parser (`parse_fx_policy` for `@fx` policies + `eval_fx_expr` lowered to HIR).         | Zero `eval()` by construction; deterministic evaluation.                                                 |
+| .mx Spatial Parser    | parser_mx    | active      | Streaming zero-copy parser for flat spatial coordinate grammar (`@pin`, `@3d`, `@model`, escaped `\|` tables).  | Replaces JSON/YAML configurations cleanly.                                                             |
+| AI Self-Healing Diags | diagnostics  | active      | Emits `@diag FX-XXXX` + SARIF 2.1.0 checks across `.mx`, `.fx`, `.vss`, and HTMX 4 HTML templates.              | Catches HTMX 2 deprecations (`FX-0402`), hallucinated `hx-bolt-*` (`FX-0403`), and `eval()` (`FX-4002`). |
 
 ---
 
 ## 🌐 Ecosystem Communication Bus Protocol | @model BusProtocol
 | rule                  | mechanism                                                                                 | format                                                     |
-| Periodic Sync Pull    | HMLR reads https://raw.githubusercontent.com/hyperlibs/hyperstackhtmx/master/docs/UPDATE.mx | Pure .mx (@feed BuildFeed, @model EcosystemTimeline)       |
-| Directives Ingestion  | Ingest table @model RepoInstruction where target == "HMLR" or target == "all"             | Deterministic tabular action items (action_summary/detail) |
-| Feedback & Status Out | HMLR emits its build, test, and boundary status back in pure .mx syntax                   | @model BoundaryVerification & @diag FX-XXXX                |
-| Zero Polling Overhead | Sync occurs upon git commit trigger or developer command "UPDATE.mx"                      | Event-driven master bus                                    |
+| Contract Schema Sync  | `hmlr sync [path/to/schema/hyperstack.mx]` reads canonical `hyperstackhtmx` `.mx` schema  | Pure `.mx` (`@model DirectiveSpec`, `@model ElementSpec`)  |
+| Directives Ingestion  | Ingest canonical directives and emit machine diagnostics (`--sarif` or `@diag`)           | Deterministic `@diag FX-XXXX` / SARIF 2.1.0                |
+| Feedback & Status Out | HMLR emits build, test, and boundary verification status cleanly in `.mx`                  | `@model BoundaryVerification` & `@diag FX-XXXX`            |
+| Zero Polling Overhead | Explicit CLI sync via `hmlr sync` / `hx-sync`                                             | Event-driven schema check                                  |
 
 ---
 
 ## ⛔ Hard Prohibitions for HMLR
-1. **NO UI REIMPLEMENTATION**: Do NOT build buttons, form controls, or Tailwind widgets inside HMLR. All UI primitives belong exclusively to `HTMX PRO`.
+1. **NO UI REIMPLEMENTATION**: Do NOT build buttons, form controls, or Tailwind widgets inside HMLR. All UI primitives belong exclusively to `hyperstackhtmx`.
 2. **NO 3D SHADER REIMPLEMENTATION**: Do NOT implement 3D rendering engines or physics shaders inside HMLR. All 3D spatial viewports belong exclusively to `htmFX`.
 3. **NO JSON FOR INTERNAL SCHEMAS**: All configs, diagnostics, and data streams inside HMLR MUST use `.mx` and `.fx`. JSON is reserved exclusively for external third-party network boundaries.
 4. **NO HEAVY RUNTIMES**: Do NOT rely on Node.js runtime built-ins (`fs`, `child_process`). The runtime must target Wasm, Edge Workers, and WebExtensions natively.

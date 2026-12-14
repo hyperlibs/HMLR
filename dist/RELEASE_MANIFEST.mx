@@ -1,8 +1,8 @@
 @meta
-  release: "HMLR v1.2.0"
-  version: "1.2.0"
-  tag: "v1.2.0"
-  timestamp: "2026-09-10T14:35:00Z"
+  release: "HMLR v1.7.0"
+  version: "1.7.0"
+  tag: "v1.7.0"
+  timestamp: "2026-12-14T16:55:00+05:30"
   status: "OFFICIAL_RELEASE"
   ecosystem: "hyperlibs"
 
@@ -13,19 +13,19 @@
   sha256: string
   format: string
 
-# 📦 HMLR v1.2.0 Official Release Manifest
+# 📦 HMLR v1.7.0 Official Release Manifest
 
 ---
 
 ## 🏛️ Release Artifacts | @model ReleaseArtifact
-| hmlr.exe                 | Windows x86_64 (CLI with SpatialEdgeDB & hx-doctor/diag) |  264704 | 37e9fd9fb67a8e6bc628a7af303de632e3e2044ece9d1ec3a48cf892771880f1 | PE Executable     |
-| hmlr-devtools-v1.0.0.zip | Chromium / Gecko (Firefox) / WebKit (Safari)             |   13180 | 8810dd38cce7ac62feebfe29aa9bd37ac1364adac1c3df92c667a3a469f57b9a | WebExtension (MV3)|
+| hmlr.exe                 | Windows x86_64 (CLI with `.fx` parser, HTMX 4+ diag, `sync` & Spatial) |  276480 | 250a3b01976417569b219c4822411eacf0b9be894339a5ff21c0ef411c890897 | PE Executable     |
+| hmlr-devtools-v1.7.0.zip | Chromium / Gecko (Firefox) / WebKit (Safari)                           |   15825 | 602495a79cbdfadfe8aa896b177e762255e84aedf64e30a968ba2ccb1c912180 | WebExtension (MV3)|
 
 ---
 
 ## 🔒 Ecosystem Verification
-- Zero Node.js / NPM dependencies
-- Native zero-copy streaming parser for `SpatialEdgeDB` (`@cell`, `@layer`, `@3d`)
-- Multi-browser DevTools extension with 3D Spatial & `SpatialEdgeDB` memory monitor
-- Universal dual CLI: `hx-doctor`, `hx-diag`, `hx-inspect`, `hx-setup`
-- 8/8 Native Rust Cargo tests passing (100% in 0.00s)
+- Zero Node.js / NPM dependencies (`hmlr-core` stdlib-only Rust + `bun` tests)
+- `.mx`, `.fx` (`@fx` policy + functional HIR pipelines), `.vss`, and HTMX 4+ diagnostics + SARIF 2.1.0
+- Multi-browser DevTools extension (HTMX 4 colon events, `<script type="text/mx" hx-state>`, XSS-safe panels)
+- Universal CLI (`hx-doctor`, `hx-diag`, `hx-inspect`, `hx-setup`, `hx-parse`, `hx-eval`, `hx-sync`)
+- 11/11 `hmlr-core` integration tests (`tests/runtime_test.rs`) + 1/1 `hmlr-wasm` unit test + `bun test` passing

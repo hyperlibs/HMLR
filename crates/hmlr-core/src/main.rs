@@ -3,7 +3,7 @@
 //! Supports canonical hx-* aliases (hx-doctor, hx-diag, hx-inspect).
 
 use hmlr_core::{
-    DiagnosticEngine, HIREnv, HIREvaluator, HIRNode, HIRVal, HMLRProvisioner, MXParser,
+    eval_fx_expr, parse_fx_policy, Diagnostic, DiagnosticEngine, HMLRProvisioner, MXParser,
     SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
 };
 use std::collections::HashMap;
@@ -22,7 +22,8 @@ fn main() {
 
             println!("@meta");
             println!("  engine: \"HMLR Native Runtime\"");
-            println!("  version: \"1.0.0\"");
+            println!("  version: \"1.7.0\"");
+            println!("  target: \"hyperstackhtmx@1.7.0 (HTMX 4.0+)\"");
             println!("  ambient_installed: {}", report.runtime_installed);
             println!("  in_system_path: {}", report.in_system_path);
             println!("  install_location: \"{}\"", report.runtime_path.display());
@@ -60,27 +61,43 @@ fn main() {
 
         "diag" | "hx-diag" | "check" => {
             if args.len() < 3 {
-                eprintln!("Usage: hmlr diag <file.mx> (or hx-diag <file.mx>)");
+                eprintln!("Usage: hmlr diag <file.mx|file.fx|file.vss|file.html> [--sarif]");
                 std::process::exit(1);
             }
             let path = &args[2];
+            let sarif = args.iter().any(|a| a == "--sarif");
             let content = fs::read_to_string(path).unwrap_or_else(|e| {
                 eprintln!("Error reading file {}: {}", path, e);
                 std::process::exit(1);
             });
-            let doc = MXParser::parse(&content);
-            let diags = DiagnosticEngine::validate_document(&doc);
-            if diags.is_empty() {
-                println!("@diag FX-0000 info \"Document '{}' is valid and boundary-compliant.\" status=PASSED", path);
+            let diags: Vec<Diagnostic> = if path.ends_with(".html") || path.ends_with(".htm") {
+                DiagnosticEngine::validate_htmx_template(&content)
+            } else if path.ends_with(".fx") {
+                DiagnosticEngine::validate_fx_policy(&content)
+            } else if path.ends_with(".vss") {
+                DiagnosticEngine::validate_vss_document(&content)
+            } else {
+                let doc = MXParser::parse(&content);
+                DiagnosticEngine::validate_document(&doc)
+            };
+
+            if sarif {
+                println!("{}", DiagnosticEngine::format_sarif(&diags, path));
+            } else if diags.is_empty() {
+                println!("@diag FX-0000 info \"Document '{}' passed hyperstackhtmx v1.7.0 checks.\" status=PASSED", path);
             } else {
                 for d in &diags {
                     println!("{}", DiagnosticEngine::format_diag(d));
                 }
             }
+            if diags.iter().any(|d| d.severity == "error") {
+                std::process::exit(1);
+            }
         }
 
         "inspect" | "hx-inspect" | "spatial" => {
-            let path = if args.len() >= 3 { Some(&args[2]) } else { None };
+            let demo_mode = args.iter().any(|a| a == "--demo");
+            let path = args.iter().skip(2).find(|a| !a.starts_with("--"));
             if let Some(file_path) = path {
                 let content = fs::read_to_string(file_path).unwrap_or_else(|e| {
                     eprintln!("Error reading file {}: {}", file_path, e);
@@ -126,8 +143,7 @@ fn main() {
                     entities,
                 };
                 println!("{}", SpatialInspector::inspect_snapshot(&snapshot));
-            } else {
-                // Interactive / live demo snapshot
+            } else if demo_mode {
                 let snapshot = SpatialSnapshot {
                     frame_id: 120,
                     delta_time_ms: 8.33,
@@ -137,7 +153,7 @@ fn main() {
                     physics_step_ms: 0.28,
                     edge_db: Some(hmlr_core::spatial_inspector::SpatialEdgeDBTelemetry {
                         total_cells: 50000,
-                        buffer_size_bytes: 2400000, // 2.4 MB (48 bytes * 50k)
+                        buffer_size_bytes: 2400000,
                         morton_clusters: 780,
                         morton_z_order_efficiency_pct: 98.4,
                         gpu_vertex_view_ready: true,
@@ -165,20 +181,12 @@ fn main() {
                             active_particles: None,
                             metadata: HashMap::new(),
                         },
-                        SpatialEntityTelemetry {
-                            id: "particle_vortex".to_string(),
-                            entity_type: "RadialGaussianPhotons".to_string(),
-                            position: [0.0, 2.5, 0.0],
-                            rotation_euler_deg: [0.0, 0.0, 0.0],
-                            scale: [5.0, 5.0, 5.0],
-                            physics_active: false,
-                            linear_velocity: None,
-                            active_particles: Some(5000),
-                            metadata: HashMap::new(),
-                        },
                     ],
                 };
                 println!("{}", SpatialInspector::inspect_snapshot(&snapshot));
+            } else {
+                eprintln!("Usage: hmlr inspect <file.mx> (or pass --demo for synthetic sample telemetry)");
+                std::process::exit(1);
             }
         }
 
@@ -238,35 +246,91 @@ fn main() {
         }
 
         "eval" | "hx-eval" => {
-            let mut env = HIREnv::new();
-            let prog = HIRNode::Let {
-                name: "x".to_string(),
-                val: Box::new(HIRNode::Const(HIRVal::Number(21.0))),
-                body: Box::new(HIRNode::BinOp {
-                    op: "*".to_string(),
-                    left: Box::new(HIRNode::Var("x".to_string())),
-                    right: Box::new(HIRNode::Const(HIRVal::Number(2.0))),
-                }),
+            if args.len() < 3 {
+                eprintln!("Usage: hmlr eval <file.fx | \"let x = 21 in x * 2\">");
+                std::process::exit(1);
+            }
+            let input = args[2..].join(" ");
+            let p = Path::new(&args[2]);
+            if p.exists() && p.is_file() {
+                let raw = fs::read_to_string(p).unwrap_or_else(|e| {
+                    eprintln!("Error reading {}: {}", p.display(), e);
+                    std::process::exit(1);
+                });
+                if raw.trim_start().starts_with("@fx ") {
+                    let pol = parse_fx_policy(&raw);
+                    if !pol.errors.is_empty() {
+                        for e in &pol.errors {
+                            eprintln!("@diag FX-1001 error \"{}\"", e);
+                        }
+                        std::process::exit(1);
+                    }
+                    println!("@fx {} {} (rules: {})", pol.name, pol.version, pol.rules.len());
+                    return;
+                }
+                match eval_fx_expr(&raw) {
+                    Ok(val) => println!("Evaluation Result: {:?}", val),
+                    Err(err) => {
+                        eprintln!("Evaluation Error: {}", err);
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                match eval_fx_expr(&input) {
+                    Ok(val) => println!("Evaluation Result: {:?}", val),
+                    Err(err) => {
+                        eprintln!("Evaluation Error: {}", err);
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
+
+        "sync" | "hx-sync" => {
+            let candidates = if args.len() >= 3 {
+                vec![args[2].clone()]
+            } else {
+                vec![
+                    "../HTMXUI/schema/hyperstack.mx".to_string(),
+                    "../hyperstackhtmx/schema/hyperstack.mx".to_string(),
+                    "../../HTMXUI/schema/hyperstack.mx".to_string(),
+                ]
             };
-            match HIREvaluator::eval(&prog, &mut env) {
-                Ok(val) => println!("Evaluation Result: {:?}", val),
-                Err(err) => eprintln!("Evaluation Error: {}", err),
+            let found = candidates.into_iter().find(|c| Path::new(c).exists());
+            match found {
+                Some(schema_path) => {
+                    let content = fs::read_to_string(&schema_path).unwrap_or_default();
+                    let doc = MXParser::parse(&content);
+                    let attrs: usize = doc.tables.iter().filter(|t| t.model == "DirectiveSpec").map(|t| t.rows.len()).sum();
+                    let els: usize = doc.tables.iter().filter(|t| t.model == "ElementSpec").map(|t| t.rows.len()).sum();
+                    println!("✅ Synced contract schema from {}: version={}, directives={}, elements={}",
+                        schema_path,
+                        doc.meta.get("version").copied().unwrap_or("unknown"),
+                        attrs,
+                        els
+                    );
+                }
+                None => {
+                    eprintln!("@diag FX-5001 warning \"No local hyperstackhtmx schema/hyperstack.mx found\" fix=\"Pass explicit path: hmlr sync <path/to/schema/hyperstack.mx>\"");
+                    std::process::exit(1);
+                }
             }
         }
 
         "help" | _ => {
             println!(
                 r#"
-HyperMedia Language Runtime (HMLR) — Native Universal Engine v1.0.0
+HyperMedia Language Runtime (HMLR) — Native Universal Engine v1.7.0
 
 Canonical Commands & Aliases:
-  hx-doctor   (hmlr doctor)           Inspect system PATH, browser DevTools extensions, and ambient runtime
-  hx-diag     (hmlr diag <file.mx>)   Run AI self-healing diagnostic inspection on .mx documents
-  hx-inspect  (hmlr inspect [file])   Inspect htmFX 3D spatial entity coordinates, cameras, and particles
-  hx-setup    (hmlr setup)            Provision global runtime binary and multi-browser DevTools extensions
-  hx-parse    (hmlr parse <file.mx>)  Parse a .mx spatial/tabular document into AST (zero-copy)
-  hx-eval     (hmlr eval)             Execute sample .fx functional HIR pipeline
-  hmlr help                           Show this help message
+  hx-doctor   (hmlr doctor)                  Inspect system PATH, browser DevTools extensions, and ambient runtime
+  hx-diag     (hmlr diag <file> [--sarif])   Validate .mx, .fx, .vss, and HTMX 4+ .html templates
+  hx-inspect  (hmlr inspect <file.mx>)       Inspect spatial entity coordinates, cameras, and particles (--demo for sample)
+  hx-setup    (hmlr setup)                   Provision global runtime binary and multi-browser DevTools extensions
+  hx-parse    (hmlr parse <file.mx>)         Parse a .mx spatial/tabular document into AST (zero-copy)
+  hx-eval     (hmlr eval <expr | file.fx>)   Parse and evaluate .fx expressions or @fx policy files
+  hx-sync     (hmlr sync [schema.mx])        Sync and verify against canonical hyperstackhtmx schema/hyperstack.mx
+  hmlr help                                  Show this help message
 "#
             );
         }
