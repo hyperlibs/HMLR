@@ -1,0 +1,40 @@
+@meta
+  generator: "hmlr-codegen"
+  version: "1.7.0"
+  source_of_truth: "hyperlibs/HMLR"
+
+@model DirectiveSpec
+  name: string
+  prefix: string
+  kind: string
+  description: string
+
+@model ElementSpec
+  tag: string
+  attributes: string
+  description: string
+
+## Directives | @model DirectiveSpec
+| name | prefix | kind | description |
+| --- | --- | --- | --- |
+| @click | @ | event | Scoped click handler |
+| hx-action | hx- | event | CSP-safe declarative action handler |
+| hx-bind | hx- | binding | Two-way input/signal binding |
+| hx-class | hx- | binding | Reactive CSS class toggle binding |
+| hx-for | hx- | control | Scoped loop template iteration |
+| hx-get | hx- | transport | Hypermedia GET request trigger |
+| hx-post | hx- | transport | Hypermedia POST request trigger |
+| hx-show | hx- | binding | Reactive display toggle binding |
+| hx-state | hx- | state | Declarative initial state script marker |
+| hx-style | hx- | binding | Reactive inline style map binding |
+| hx-swap | hx- | transport | DOM morph/swap strategy |
+| hx-target | hx- | transport | Swap target selector |
+| hx-text | hx- | binding | Reactive textContent binding |
+
+## Elements | @model ElementSpec
+| tag | attributes | description |
+| --- | --- | --- |
+| hx-mesh | src, pos, rot, scale | htmFX 3D mesh node |
+| hx-particle | preset, count, emitter | htmFX GPU particle emitter |
+| hx-viewport | 3denv, 3datmos, 3dcamera | htmFX 3D spatial viewport host |
+
