@@ -2,8 +2,9 @@
 //! Zero-Node, pure native test verification.
 
 use hmlr_core::{
-    eval_fx_expr, parse_fx_policy, DiagnosticEngine, HIREnv, HIREvaluator, HIRNode, HIRVal,
-    HMLRProvisioner, MXParser, SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
+    eval_fx_expr, parse_fx_policy, CodegenEngine, DiagnosticEngine, DirectiveRegistry, HIREnv,
+    HIREvaluator, HIRNode, HIRVal, HMLRProvisioner, MXParser, SpatialEntityTelemetry,
+    SpatialInspector, SpatialSnapshot,
 };
 use std::collections::HashMap;
 use std::fs;
@@ -198,4 +199,65 @@ fn test_escaped_pipe_and_layerz_table_parsing() {
     assert_eq!(table.rows[0].get("layerz").map(|s| s.as_ref()), Some("1"));
     assert_eq!(table.rows[0].get("text").map(|s| s.as_ref()), Some("Walk | in | Wisdom"));
     assert_eq!(table.rows[1].get("text").map(|s| s.as_ref()), Some("Plain cell"));
+}
+
+#[test]
+fn test_golden_mx_escaping_and_pin_fixtures() {
+    let content = get_workspace_file("fixtures/golden/mx_tables_edge_cases.mx");
+    let doc = MXParser::parse(&content);
+    let table = doc.tables.iter().find(|t| t.model == "GoldenRow").expect("GoldenRow table must exist");
+    assert_eq!(table.rows.len(), 4);
+    assert_eq!(table.rows[0].get("label").map(|s| s.as_ref()), Some("Escaped | Pipe"));
+    assert_eq!(table.rows[1].get("notes").map(|s| s.as_ref()), Some("C:\\hyperlibs\\HMLR"));
+    assert_eq!(table.rows[2].get("notes").map(|s| s.as_ref()), Some("Line1\nLine2\nLine3"));
+    assert_eq!(table.rows[3].get("label").map(|s| s.as_ref()), Some("Mixed \\| BackslashPipe"));
+    assert_eq!(table.rows[3].get("notes").map(|s| s.as_ref()), Some("Trail\\|BeforePipe"));
+
+    assert_eq!(doc.pins.len(), 2);
+    assert_eq!(doc.pins[0].id, "pin");
+    assert_eq!(doc.pins[0].z, Some(2.0));
+    assert_eq!(doc.pins[1].id, "hero_overlay");
+    assert_eq!(doc.pins[1].z, Some(3.0));
+}
+
+#[test]
+fn test_golden_sarif_2_1_0_standard_fields() {
+    let diags = DiagnosticEngine::validate_htmx_template(r#"<span hx-bolt-text="title"></span>"#);
+    assert_eq!(diags.len(), 1);
+    assert_eq!(diags[0].code, "FX-0403");
+    assert_eq!(diags[0].culprit, "hx-bolt-text");
+    assert_eq!(diags[0].safe_replacement, "hx-text");
+    assert_eq!(diags[0].confidence, 1.0);
+
+    let sarif = DiagnosticEngine::format_sarif(&diags, "template.html");
+    let golden = get_workspace_file("fixtures/golden/diag_sarif_2_1_0.json");
+    assert_eq!(sarif.trim(), golden.trim());
+}
+
+#[test]
+fn test_codegen_and_custom_hy_override_hook() {
+    let ext = get_workspace_file("fixtures/golden/custom_directives.mx");
+    let mut reg = DirectiveRegistry::default_hyperstack();
+    reg.apply_schema_extension(&ext);
+
+    assert!(reg.is_registered("hy-route"));
+    assert!(reg.is_registered("hy-island"));
+    assert!(reg.is_registered("hx-custom"));
+
+    let html_with_custom = r#"<div hy-route="/dashboard" hy-island="stats" hx-text="count"></div>"#;
+    let diags_with_override = DiagnosticEngine::validate_htmx_template_with_registry(html_with_custom, &reg);
+    assert!(diags_with_override.is_empty(), "Registered hy-* directives must pass");
+
+    let html_unregistered = r#"<div hy-unknown="1"></div>"#;
+    let diags_unregistered = DiagnosticEngine::validate_htmx_template_with_registry(html_unregistered, &reg);
+    assert_eq!(diags_unregistered.len(), 1);
+    assert_eq!(diags_unregistered[0].code, "FX-0404");
+
+    let emitted_mx = CodegenEngine::emit_hyperstack_mx(&reg);
+    assert!(emitted_mx.contains("| hy-route | hy- | transport |"));
+    let emitted_go = CodegenEngine::emit_go_bindings(&reg, "goscript");
+    assert!(emitted_go.contains("package goscript"));
+    assert!(emitted_go.contains("AttrHyRoute = \"hy-route\""));
+    let emitted_ts = CodegenEngine::emit_ts_bindings(&reg);
+    assert!(emitted_ts.contains("HY_ROUTE: \"hy-route\""));
 }

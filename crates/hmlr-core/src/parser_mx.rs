@@ -188,7 +188,7 @@ impl MXParser {
             }
 
             // Table rows: | h1 | h2 |
-            if line.starts_with('|') && line.ends_with('|') && !line.ends_with("\\|") {
+            if line.starts_with('|') && Self::ends_with_unescaped_pipe(line) {
                 state = SectionState::None;
                 // Ignore markdown divider | --- | --- |
                 if line.chars().all(|c| c == '|' || c == '-' || c == ':' || c == ' ') {
@@ -246,8 +246,27 @@ impl MXParser {
         doc
     }
 
+    /// Returns true if `line` ends with an unescaped `|` (even number of preceding `\`).
+    fn ends_with_unescaped_pipe(line: &str) -> bool {
+        if !line.ends_with('|') || line.len() < 2 {
+            return false;
+        }
+        let bytes = line.as_bytes();
+        let mut backslashes = 0usize;
+        let mut i = bytes.len() - 1;
+        while i > 0 {
+            i -= 1;
+            if bytes[i] == b'\\' {
+                backslashes += 1;
+            } else {
+                break;
+            }
+        }
+        backslashes % 2 == 0
+    }
+
     /// Splits a table row body on unescaped `|`, preserving zero-copy `Cow::Borrowed` for normal cells
-    /// and unescaping `\|` -> `|` only when an escape sequence is present.
+    /// and unescaping `\\`, `\|`, and `\n` only when a backslash escape sequence is present.
     fn split_table_row<'a>(inner: &'a str) -> Vec<Cow<'a, str>> {
         let bytes = inner.as_bytes();
         let mut cols = Vec::new();
@@ -256,18 +275,14 @@ impl MXParser {
         let mut i = 0;
 
         while i < bytes.len() {
-            if bytes[i] == b'\\' && i + 1 < bytes.len() && bytes[i + 1] == b'|' {
+            if bytes[i] == b'\\' && i + 1 < bytes.len() {
                 has_escape = true;
                 i += 2;
                 continue;
             }
             if bytes[i] == b'|' {
                 let slice = inner[start..i].trim();
-                if has_escape {
-                    cols.push(Cow::Owned(slice.replace("\\|", "|")));
-                } else {
-                    cols.push(Cow::Borrowed(slice));
-                }
+                cols.push(Self::unescape_cell(slice, has_escape));
                 start = i + 1;
                 has_escape = false;
             }
@@ -275,23 +290,48 @@ impl MXParser {
         }
 
         let tail = inner[start..].trim();
-        if has_escape {
-            cols.push(Cow::Owned(tail.replace("\\|", "|")));
-        } else {
-            cols.push(Cow::Borrowed(tail));
-        }
-
+        cols.push(Self::unescape_cell(tail, has_escape));
         cols
     }
 
-    fn parse_pin<'a>(line: &'a str) -> Option<MXPin<'a>> {
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if parts.len() < 3 {
-            return None;
+    fn unescape_cell<'a>(slice: &'a str, has_escape: bool) -> Cow<'a, str> {
+        if !has_escape {
+            return Cow::Borrowed(slice);
         }
-        let id = parts[1];
+        let mut out = String::with_capacity(slice.len());
+        let mut chars = slice.chars();
+        while let Some(c) = chars.next() {
+            if c == '\\' {
+                match chars.next() {
+                    Some('|') => out.push('|'),
+                    Some('n') => out.push('\n'),
+                    Some('\\') => out.push('\\'),
+                    Some(other) => {
+                        out.push('\\');
+                        out.push(other);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        Cow::Owned(out)
+    }
+
+    fn parse_pin<'a>(line: &'a str) -> Option<MXPin<'a>> {
         let open_p = line.find('(')?;
         let close_p = line.find(')')?;
+        if close_p <= open_p {
+            return None;
+        }
+        let prefix = line[..open_p].trim();
+        let id = prefix
+            .strip_prefix("@pin")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("pin");
+
         let coords_str = &line[open_p + 1..close_p];
         let nums: Vec<f64> = coords_str
             .split(',')

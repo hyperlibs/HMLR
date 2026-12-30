@@ -1,0 +1,24 @@
+@meta
+  fixture: "HMLR Golden .mx Edge-Case Table & Escaping Suite"
+  version: "1.0.0"
+  targets: [HMLR, hyperstackhtmx, goscript]
+
+@model GoldenRow
+  id: string
+  label: string
+  notes: string
+  coords: string
+
+## Golden Edge Cases | @model GoldenRow
+| id    | label                  | notes                           | coords            |
+| row_1 | Escaped \| Pipe        | Left \| Middle \| Right         | (10, 20, 1)       |
+| row_2 | Escaped \\ Backslash   | C:\\hyperlibs\\HMLR             | (30, 40, 2)       |
+| row_3 | Escaped \n Newline     | Line1\nLine2\nLine3             | (50, 60, 3)       |
+| row_4 | Mixed \\\| BackslashPipe| Trail\\\|BeforePipe            | (0, 0, 0)         |
+
+@pin(12.5, 24.0, 2)
+@pin hero_overlay (85.0, 12.0, 3)
+
+@layer L1 name="Overlay" opacity=0.90
+@cell C_100 (1.0, 2.0, 3.0) layer=1 intensity=0.85 morton=1024
+Δ14:3:$9,450.00:bg-emerald-500

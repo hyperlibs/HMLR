@@ -1,0 +1,15 @@
+@meta
+  fixture: "Custom goscript hy-* / hx-* Schema Extension Override"
+  version: "1.7.0"
+
+@model DirectiveOverride
+  name: string
+  prefix: string
+  kind: string
+  description: string
+
+## Custom Project Directives | @model DirectiveOverride
+| name        | prefix | kind      | description                              |
+| hy-route    | hy-    | transport | goscript typed server route binding      |
+| hy-island   | hy-    | control   | goscript partial hydration boundary      |
+| hx-custom   | hx-    | extension | project-specific hyperstackhtmx hook     |

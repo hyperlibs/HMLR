@@ -3,8 +3,8 @@
 //! Supports canonical hx-* aliases (hx-doctor, hx-diag, hx-inspect).
 
 use hmlr_core::{
-    eval_fx_expr, parse_fx_policy, Diagnostic, DiagnosticEngine, HMLRProvisioner, MXParser,
-    SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
+    eval_fx_expr, parse_fx_policy, CodegenEngine, Diagnostic, DiagnosticEngine, DirectiveRegistry,
+    HMLRProvisioner, MXParser, SpatialEntityTelemetry, SpatialInspector, SpatialSnapshot,
 };
 use std::collections::HashMap;
 use std::env;
@@ -61,17 +61,27 @@ fn main() {
 
         "diag" | "hx-diag" | "check" => {
             if args.len() < 3 {
-                eprintln!("Usage: hmlr diag <file.mx|file.fx|file.vss|file.html> [--sarif]");
+                eprintln!("Usage: hmlr diag <file.mx|file.fx|file.vss|file.html> [--sarif] [--schema <override.mx>]");
                 std::process::exit(1);
             }
             let path = &args[2];
             let sarif = args.iter().any(|a| a == "--sarif");
+            let schema_path = args.windows(2).find(|w| w[0] == "--schema").map(|w| w[1].as_str());
+            let mut registry = DirectiveRegistry::default_hyperstack();
+            if let Some(sp) = schema_path {
+                let ext = fs::read_to_string(sp).unwrap_or_else(|e| {
+                    eprintln!("Error reading schema extension {}: {}", sp, e);
+                    std::process::exit(1);
+                });
+                registry.apply_schema_extension(&ext);
+            }
+
             let content = fs::read_to_string(path).unwrap_or_else(|e| {
                 eprintln!("Error reading file {}: {}", path, e);
                 std::process::exit(1);
             });
             let diags: Vec<Diagnostic> = if path.ends_with(".html") || path.ends_with(".htm") {
-                DiagnosticEngine::validate_htmx_template(&content)
+                DiagnosticEngine::validate_htmx_template_with_registry(&content, &registry)
             } else if path.ends_with(".fx") {
                 DiagnosticEngine::validate_fx_policy(&content)
             } else if path.ends_with(".vss") {
@@ -317,6 +327,26 @@ fn main() {
             }
         }
 
+        "codegen" | "hx-codegen" => {
+            let target = args.windows(2).find(|w| w[0] == "--target").map(|w| w[1].as_str()).unwrap_or("mx");
+            let pkg = args.windows(2).find(|w| w[0] == "--pkg").map(|w| w[1].as_str()).unwrap_or("hyperstack");
+            let schema_path = args.windows(2).find(|w| w[0] == "--schema").map(|w| w[1].as_str());
+            let mut registry = DirectiveRegistry::default_hyperstack();
+            if let Some(sp) = schema_path {
+                let ext = fs::read_to_string(sp).unwrap_or_else(|e| {
+                    eprintln!("Error reading schema extension {}: {}", sp, e);
+                    std::process::exit(1);
+                });
+                registry.apply_schema_extension(&ext);
+            }
+            let output = match target {
+                "go" => CodegenEngine::emit_go_bindings(&registry, pkg),
+                "ts" => CodegenEngine::emit_ts_bindings(&registry),
+                "mx" | _ => CodegenEngine::emit_hyperstack_mx(&registry),
+            };
+            println!("{}", output);
+        }
+
         "help" | _ => {
             println!(
                 r#"
@@ -325,6 +355,7 @@ HyperMedia Language Runtime (HMLR) — Native Universal Engine v1.7.0
 Canonical Commands & Aliases:
   hx-doctor   (hmlr doctor)                  Inspect system PATH, browser DevTools extensions, and ambient runtime
   hx-diag     (hmlr diag <file> [--sarif])   Validate .mx, .fx, .vss, and HTMX 4+ .html templates
+  hx-codegen  (hmlr codegen --target mx|go|ts) Emit schema/hyperstack.mx, Go structs, or TS constants from one AST
   hx-inspect  (hmlr inspect <file.mx>)       Inspect spatial entity coordinates, cameras, and particles (--demo for sample)
   hx-setup    (hmlr setup)                   Provision global runtime binary and multi-browser DevTools extensions
   hx-parse    (hmlr parse <file.mx>)         Parse a .mx spatial/tabular document into AST (zero-copy)
